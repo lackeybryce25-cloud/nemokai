@@ -55,6 +55,12 @@ class SettingsTrackingController :
             defaultValue = true
         }
         switchPreference {
+            key = "pref_two_way_track_sync"
+            titleRes = MR.strings.two_way_track_sync
+            summaryMRes = MR.strings.two_way_track_sync_summary
+            defaultValue = true
+        }
+        switchPreference {
             key = Keys.trackMarkedAsRead
             titleRes = MR.strings.update_tracking_marked_read
             defaultValue = false

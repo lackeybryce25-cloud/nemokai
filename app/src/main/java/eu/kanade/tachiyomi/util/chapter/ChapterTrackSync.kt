@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.DelayedTrackingUpdateJob
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.TrackManager
+import eu.kanade.tachiyomi.data.track.TrackPreferences
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.launchIO
@@ -36,6 +37,20 @@ suspend fun syncChaptersWithTrackServiceTwoWay(
     insertTrack: InsertTrack = Injekt.get()
 ) = withIOContext {
     if (service !is EnhancedTrackService) {
+        // Two way sync: mark local chapters read up to the tracker's progress.
+        // Chapters are never marked unread and the tracker is never modified here.
+        if (Injekt.get<TrackPreferences>().twoWayTrackSync().get() && remoteTrack.last_chapter_read > 0f) {
+            val toMarkRead = chapters
+                .filter { it.isRecognizedNumber && !it.read && it.chapter_number <= remoteTrack.last_chapter_read }
+            if (toMarkRead.isNotEmpty()) {
+                toMarkRead.forEach { it.read = true }
+                try {
+                    updateChapter.awaitAll(toMarkRead.map(Chapter::toProgressUpdate))
+                } catch (e: Throwable) {
+                    Logger.w(e)
+                }
+            }
+        }
         return@withIOContext
     }
 
